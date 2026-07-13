@@ -1,0 +1,17 @@
+{
+  "name": "No Te Quedes Misio",
+  "short_name": "NTQM",
+  "description": "Tu asistente para ordenar tus finanzas personales.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07152d",
+  "theme_color": "#07152d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
