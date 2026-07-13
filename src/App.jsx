@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, isConfigured } from './lib/supabase'
 import Layout from './components/Layout'
 import Auth from './pages/Auth'
+import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
 import Diagnostico from './pages/Diagnostico'
 import Deudas from './pages/Deudas'
@@ -36,16 +37,31 @@ export default function App() {
       supabase.from('expenses').select('*').order('spent_at',{ascending:false}),
       supabase.from('savings_goals').select('*').order('created_at',{ascending:false}),
     ])
-    setProfile(p||{id:uid,full_name:session.user.user_metadata?.full_name||'',monthly_income:0,monthly_expenses:0,savings:0})
+    setProfile(p||{id:uid,full_name:session.user.user_metadata?.full_name||'',monthly_income:0,monthly_expenses:0,savings:0,onboarding_completed:false,currency:'PEN'})
     setDebts(d||[]);setExpenses(e||[]);setGoals(g||[])
   }
 
   const saveProfile=async values=>{
-    const payload={id:session.user.id,...values,monthly_income:Number(values.monthly_income||0),monthly_expenses:Number(values.monthly_expenses||0),savings:Number(values.savings||0),updated_at:new Date().toISOString()}
+    const payload={
+      id:session.user.id,
+      ...values,
+      monthly_income:Number(values.monthly_income||0),
+      monthly_expenses:Number(values.monthly_expenses||0),
+      savings:Number(values.savings||0),
+      cards_count:Number(values.cards_count||profile?.cards_count||0),
+      updated_at:new Date().toISOString()
+    }
     const {data,error}=await supabase.from('profiles').upsert(payload).select().single()
     if(error)return alert(error.message)
-    setProfile(data);alert('Diagnóstico guardado.')
+    setProfile(data)
+    return data
   }
+
+  const completeOnboarding=async values=>{
+    const saved = await saveProfile({...values,onboarding_completed:true})
+    if(saved) setPage('dashboard')
+  }
+
   const addDebt=async v=>{const {data,error}=await supabase.from('debts').insert({user_id:session.user.id,...v,balance:Number(v.balance),rate:Number(v.rate),min_payment:Number(v.min_payment)}).select().single();if(error)return alert(error.message);setDebts([data,...debts])}
   const removeDebt=async id=>{await supabase.from('debts').delete().eq('id',id);setDebts(debts.filter(x=>x.id!==id))}
   const addExpense=async v=>{const {data,error}=await supabase.from('expenses').insert({user_id:session.user.id,...v,amount:Number(v.amount)}).select().single();if(error)return alert(error.message);setExpenses([data,...expenses])}
@@ -55,10 +71,12 @@ export default function App() {
 
   if(loading)return <div className="loading">Cargando No Te Quedes Misio...</div>
   if(!session)return <Auth/>
+  if(!profile)return <div className="loading">Preparando tu panel...</div>
+  if(!profile.onboarding_completed)return <Onboarding profile={profile} onComplete={completeOnboarding}/>
 
   const props={profile,debts,expenses,goals,setPage}
   let content
-  if(page==='diagnostico')content=<Diagnostico {...props} onSave={saveProfile}/>
+  if(page==='diagnostico')content=<Diagnostico {...props} onSave={async v=>{await saveProfile(v);alert('Diagnóstico guardado.')}}/>
   else if(page==='deudas')content=<Deudas {...props} addDebt={addDebt} removeDebt={removeDebt}/>
   else if(page==='compra')content=<Compra {...props}/>
   else if(page==='prestamos')content=<Prestamos {...props}/>
@@ -66,5 +84,5 @@ export default function App() {
   else if(page==='gastos')content=<Gastos {...props} addExpense={addExpense} removeExpense={removeExpense}/>
   else content=<Dashboard {...props}/>
 
-  return <Layout page={page} setPage={setPage} user={session.user} onLogout={()=>supabase.auth.signOut()}>{content}</Layout>
+  return <Layout page={page} setPage={setPage} user={session.user} profile={profile} onLogout={()=>supabase.auth.signOut()}>{content}</Layout>
 }

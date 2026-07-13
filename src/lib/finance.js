@@ -10,6 +10,7 @@ export function calculateMisioIndex({ income = 0, expenses = 0, debt = 0, saving
   expenses = Number(expenses) || 0
   debt = Number(debt) || 0
   savings = Number(savings) || 0
+
   if (income <= 0) return 100
 
   const expenseRatio = Math.min(expenses / income, 1.5)
@@ -18,14 +19,15 @@ export function calculateMisioIndex({ income = 0, expenses = 0, debt = 0, saving
 
   let score = expenseRatio * 45 + debtRatio * 30
   score += savingsMonths >= 3 ? 0 : savingsMonths >= 1 ? 12 : 25
+
   return Math.max(0, Math.min(100, Math.round(score)))
 }
 
 export function misioLevel(score) {
-  if (score <= 30) return { label: 'Finanzas saludables', className: 'green' }
-  if (score <= 60) return { label: 'Cuidado: estás perdiendo control', className: 'yellow' }
-  if (score <= 80) return { label: 'Riesgo financiero alto', className: 'orange' }
-  return { label: 'Nivel Misio: debes actuar', className: 'red' }
+  if (score <= 30) return { label: 'Finanzas saludables', className: 'green', tone: 'Vas por buen camino.' }
+  if (score <= 60) return { label: 'Cuidado: estás perdiendo control', className: 'yellow', tone: 'Tu situación es recuperable.' }
+  if (score <= 80) return { label: 'Riesgo financiero alto', className: 'orange', tone: 'Necesitas un plan claro desde hoy.' }
+  return { label: 'Nivel Misio: debes actuar', className: 'red', tone: 'Cada mes sin plan aumenta el costo.' }
 }
 
 export function payoffPlan(debts, extraPayment = 0, method = 'avalanche') {
@@ -97,4 +99,13 @@ export function loanCalculation(amount, annualRate, months) {
     : amount * (r * (1 + r) ** months) / ((1 + r) ** months - 1)
   const total = payment * months
   return { payment, total, interest: total - amount }
+}
+
+export function monthsToGoal(current, target, monthly) {
+  current = Number(current || 0)
+  target = Number(target || 0)
+  monthly = Number(monthly || 0)
+  if (target <= current) return 0
+  if (monthly <= 0) return Infinity
+  return Math.ceil((target - current) / monthly)
 }
